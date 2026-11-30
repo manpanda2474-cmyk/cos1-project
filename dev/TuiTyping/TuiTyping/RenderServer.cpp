@@ -1,0 +1,319 @@
+#include "RenderServer.h"
+
+//helped by gemini 4 neon
+// TODO: support tying beyond test set, optionally. this should be
+// managed by our test handler, but we should have the option in case
+// we want a zen mode
+// currently, we use testWords as our limit for calculating line breaks & whatnot
+// will have to replace with another system that changes depending on word counts.
+// maybe: extract this out into an API? maybe not, the server should take whatever is thrown at it.
+namespace {
+	constexpr int kMaxPreferredLineWidth = 36; // Raise (e.g., 60-80) for longer word lists.
+	constexpr int kHorizontalPadding = 8;
+}
+
+RenderServer::RenderServer(HANDLE hOut) : m_hOut(hOut) {
+	words = { std::string() };
+	m_shownBufferLines.resize(3);
+
+	if (m_hOut != nullptr && m_hOut != INVALID_HANDLE_VALUE) {
+		CONSOLE_SCREEN_BUFFER_INFO csbi{};
+		if (GetConsoleScreenBufferInfo(m_hOut, &csbi)) {
+			const int cols = csbi.srWindow.Right - csbi.srWindow.Left + 1;
+			const int rows = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
+			if (cols > 0 && rows > 0) {
+				m_cols = cols;
+				m_rows = rows;
+			}
+		}
+	}
+
+	updateMaxLineWidth();
+}
+
+void RenderServer::updateMaxLineWidth() {
+	const int usable = std::max(1, m_cols - kHorizontalPadding);
+	m_maxLineWidth = static_cast<size_t>(std::min(usable, kMaxPreferredLineWidth));
+}
+
+void RenderServer::resizeScreen(int rows, int columns) {
+	m_rows = std::max(1, rows);
+	m_cols = std::max(1, columns);
+	updateMaxLineWidth();
+	m_lineBreakIndexes.clear();
+	m_lastFrame.clear();
+	m_needsFullClear = true;
+}
+
+size_t RenderServer::wordDisplayWidth(size_t wordIndex) const {
+	const size_t targetLen = testWords[wordIndex].size();
+	if (wordIndex < words.size()) {
+		return std::max(targetLen, words[wordIndex].size());
+	}
+	return targetLen;
+}
+
+bool RenderServer::computeNextLineBreak() {
+	if (testWords.empty()) {
+		return false;
+	}
+	if (m_lineBreakIndexes.empty()) {
+		m_lineBreakIndexes.push_back(0);
+	}
+
+	const size_t lineStart = m_lineBreakIndexes.back();
+	if (lineStart >= testWords.size()) {
+		return false;
+	}
+
+	size_t lineWidth = wordDisplayWidth(lineStart);
+	for (size_t w = lineStart + 1; w < testWords.size(); ++w) {
+		const size_t candidateWidth = lineWidth + 1 + wordDisplayWidth(w); // 1 space + word
+		if (candidateWidth > m_maxLineWidth) {
+			m_lineBreakIndexes.push_back(w);
+			return true;
+		}
+		lineWidth = candidateWidth;
+	}
+
+	return false;
+}
+
+void RenderServer::ensureLineBreaks(size_t currWord, size_t& currLineIndex) {
+	currLineIndex = 0;
+	if (testWords.empty()) {
+		m_lineBreakIndexes.clear();
+		return;
+	}
+
+	if (!m_lineBreakIndexes.empty() && m_lineBreakIndexes.back() >= testWords.size()) {
+		m_lineBreakIndexes.clear();
+	}
+	if (m_lineBreakIndexes.empty()) {
+		m_lineBreakIndexes.push_back(0);
+	} else {
+		// Recompute breaks from the line before currWord so extra typed characters
+		// (or backspaced extra characters) can shift words forward or pull them back.
+		auto oldIt = std::upper_bound(m_lineBreakIndexes.begin(), m_lineBreakIndexes.end(), currWord);
+		const size_t oldCurrLine = (oldIt == m_lineBreakIndexes.begin())
+			? 0
+			: static_cast<size_t>(std::distance(m_lineBreakIndexes.begin(), oldIt) - 1);
+		const size_t recalcStartLine = (oldCurrLine > 0) ? (oldCurrLine - 1) : 0;
+		m_lineBreakIndexes.resize(recalcStartLine + 1);
+	}
+
+	// Ensure line breaks are computed past currWord before searching for currLineIndex.
+	while (m_lineBreakIndexes.back() <= currWord) {
+		if (!computeNextLineBreak()) {
+			break;
+		}
+	}
+
+	// Find the largest line index whose starting word index is <= currWord (O(log L)).
+	auto it = std::upper_bound(m_lineBreakIndexes.begin(), m_lineBreakIndexes.end(), currWord);
+	currLineIndex = (it == m_lineBreakIndexes.begin())
+		? 0
+		: static_cast<size_t>(std::distance(m_lineBreakIndexes.begin(), it) - 1);
+
+	// Ensure we know where the current line ends (currLineIndex + 1)
+	// and where the next line ends (currLineIndex + 2), if those lines exist.
+	while (m_lineBreakIndexes.size() <= currLineIndex + 2) {
+		if (!computeNextLineBreak()) {
+			break;
+		}
+	}
+}
+
+std::vector<cell> RenderServer::buildLineCells(
+	size_t startWord,
+	size_t endWord,
+	size_t currWord,
+	size_t activeWord,
+	int& cursorColOffset) const
+{
+	std::vector<cell> cells;
+	endWord = std::min(endWord, testWords.size());
+	const std::string emptyStr;
+
+	for (size_t i = startWord; i < endWord; ++i) {
+		const std::string& target = testWords[i];
+		const std::string& typed = (i < words.size()) ? words[i] : emptyStr;
+		const bool wordHasError = (i < activeWord) && (typed != target);
+		const uint8_t underlineBit = wordHasError ? CELL_ERROR_UNDERLINE : 0;
+
+		for (size_t j = 0; j < target.size(); ++j) {
+			if (i == currWord && j == typed.size()) {
+				cursorColOffset = static_cast<int>(cells.size());
+			}
+
+			if (j >= typed.size()) {
+				cells.emplace_back(target[j], static_cast<uint8_t>(CELL_TEST | underlineBit));
+				continue;
+			}
+
+			if (typed[j] == target[j]) {
+				cells.emplace_back(target[j], static_cast<uint8_t>(CELL_REAL | underlineBit));
+			} else {
+				cells.emplace_back(typed[j], static_cast<uint8_t>(CELL_WRONG | underlineBit));
+			}
+		}
+
+		// Append any extra characters typed past the end of the target word.
+		for (size_t j = target.size(); j < typed.size(); ++j) {
+			cells.emplace_back(typed[j], static_cast<uint8_t>(CELL_WRONG | underlineBit));
+		}
+
+		if (i == currWord && typed.size() >= target.size()) {
+			cursorColOffset = static_cast<int>(cells.size());
+		}
+
+		if (i + 1 < endWord) {
+			cells.emplace_back(' ', CELL_SPACE);
+		}
+	}
+
+	return cells;
+}
+
+Color3 RenderServer::colorForCell(uint8_t stateFlag) {
+	const uint8_t baseFlag = static_cast<uint8_t>(stateFlag & ~CELL_ERROR_UNDERLINE);
+	switch (baseFlag) {
+	case CELL_REAL:
+		return Color3{ 235, 235, 235 }; // Crisp white for correctly typed characters
+	case CELL_WRONG:
+		return Color3{ 235, 87, 87 };   // Soft red for mistyped / extra characters
+	case CELL_TEST:
+	default:
+		return Color3{ 115, 115, 125 }; // Muted gray for untyped target text
+	}
+}
+
+void RenderServer::writeScreen() {
+	m_shownBufferLines.assign(3, {});
+
+	int cursorColOffset = 0;
+	int unusedCursor = 0;
+
+	if (!testWords.empty()) {
+		// Current cursor word is words.size() - 1 (clamped to valid testWords range).
+		// This word determines the center line.
+		const size_t activeWord = words.empty() ? 0 : (words.size() - 1);
+		size_t currWord = activeWord;
+		if (currWord >= testWords.size()) {
+			currWord = testWords.size() - 1;
+		}
+
+		size_t currLineIndex = 0;
+		ensureLineBreaks(currWord, currLineIndex);
+
+		auto lineEnd = [&](size_t lineIdx) -> size_t {
+			if (lineIdx + 1 < m_lineBreakIndexes.size()) {
+				return m_lineBreakIndexes[lineIdx + 1];
+			}
+			return testWords.size();
+		};
+
+		// Top row: previous line (empty when on line 0)
+		if (currLineIndex > 0) {
+			m_shownBufferLines[0] = buildLineCells(
+				m_lineBreakIndexes[currLineIndex - 1],
+				lineEnd(currLineIndex - 1),
+				currWord,
+				activeWord,
+				unusedCursor);
+		}
+
+		// Center row: current line
+		m_shownBufferLines[1] = buildLineCells(
+			m_lineBreakIndexes[currLineIndex],
+			lineEnd(currLineIndex),
+			currWord,
+			activeWord,
+			cursorColOffset);
+
+		// Bottom row: next line (empty when on the last line)
+		if (currLineIndex + 1 < m_lineBreakIndexes.size()) {
+			m_shownBufferLines[2] = buildLineCells(
+				m_lineBreakIndexes[currLineIndex + 1],
+				lineEnd(currLineIndex + 1),
+				currWord,
+				activeWord,
+				unusedCursor);
+		}
+	}
+
+	const int centerRow = std::max(2, m_rows / 2);
+	const int topRow = std::max(1, centerRow - 1);
+	const int startCol = std::max(1, (m_cols - static_cast<int>(m_maxLineWidth)) / 2 + 1);
+	const size_t maxColsForRow = (startCol <= m_cols) ? static_cast<size_t>(m_cols - startCol + 1) : 0;
+	const Color3 errorUnderlineColor = colorForCell(CELL_WRONG);
+
+	std::string frame;
+	frame.reserve(512);
+	frame += SHOW_CURSOR(false);
+
+	for (int r = 0; r < 3; ++r) {
+		const int termRow = topRow + r;
+		if (termRow > m_rows) {
+			break;
+		}
+
+		frame += WRITE_HEAD_AT(termRow, 1);
+		frame += ERASE_LINE();
+		frame += WRITE_HEAD_AT(termRow, startCol);
+
+		uint8_t activeBaseFlag = 0;
+		bool activeUnderline = false;
+		const auto& rowCells = m_shownBufferLines[r];
+		const size_t count = std::min(rowCells.size(), maxColsForRow);
+
+		for (size_t c = 0; c < count; ++c) {
+			const cell& ch = rowCells[c];
+			const uint8_t baseFlag = static_cast<uint8_t>(ch.m_stateFlag & ~CELL_ERROR_UNDERLINE);
+			const bool underline = (ch.m_stateFlag & CELL_ERROR_UNDERLINE) != 0;
+
+			if (baseFlag == CELL_SPACE) {
+				if (activeBaseFlag != CELL_SPACE || activeUnderline) {
+					frame += RESET_STYLE();
+					activeBaseFlag = CELL_SPACE;
+					activeUnderline = false;
+				}
+			} else {
+				if (baseFlag != activeBaseFlag) {
+					frame += SET_FG_RGB(colorForCell(baseFlag));
+					activeBaseFlag = baseFlag;
+				}
+				if (underline != activeUnderline) {
+					if (underline) {
+						frame += SET_UNDERLINE(true);
+						frame += SET_UNDERLINE_RGB(errorUnderlineColor);
+					} else {
+						frame += SET_UNDERLINE(false);
+						frame += RESET_UNDERLINE_COLOR();
+					}
+					activeUnderline = underline;
+				}
+			}
+			frame.push_back(ch.m_char);
+		}
+
+		frame += RESET_STYLE();
+	}
+
+	const int cursorRow = std::min(m_rows, topRow + 1);
+	const int cursorCol = std::clamp(startCol + cursorColOffset, 1, m_cols);
+	frame += WRITE_HEAD_AT(cursorRow, cursorCol);
+	frame += SHOW_CURSOR(true);
+
+	if (!m_needsFullClear && frame == m_lastFrame) {
+		return;
+	}
+
+	if (m_needsFullClear) {
+		std::cout << ERASE_SCREEN();
+		m_needsFullClear = false;
+	}
+
+	std::cout << frame << std::flush;
+	m_lastFrame = std::move(frame);
+}
