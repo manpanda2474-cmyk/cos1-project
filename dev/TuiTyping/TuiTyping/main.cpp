@@ -6,17 +6,16 @@
 
 int main()
 {
-    //std::cout << "Hello World!\n";
-    std::cout << SHOW_ALTERNATE_BUFFER(true);
-    //std::cout << WRITE_HEAD_AT(32, 32) << "Hello there!";
-
     HANDLE hIn = GetStdHandle(STD_INPUT_HANDLE);
-    ConsoleModeGuard* g_pGuard = new ConsoleModeGuard(hIn);
+    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    ConsoleModeGuard* g_pGuard = new ConsoleModeGuard(hIn, hOut);
+
+    std::cout << SHOW_ALTERNATE_BUFFER(true);
+
     InputBuffer* g_pInputBuffer = new InputBuffer(hIn);
 
     FrameTimeLimit* g_pFrameTimeLimiter = new FrameTimeLimit(std::chrono::milliseconds(10));
-    HANDLE handle_t = GetStdHandle(STD_OUTPUT_HANDLE);
-    RenderServer* g_pRenderServer = new RenderServer();
+    RenderServer* g_pRenderServer = new RenderServer(hOut);
 
     g_pRenderServer->testWords = { "this", "is", "my", "example", "test", "that", "showcases", "the", "functionality", "of", "the", "render", "server" };
 
@@ -45,10 +44,17 @@ int main()
                 }
 
                 if (k.vk == VK_BACK) {
-                    while (!g_pRenderServer->words.empty() && g_pRenderServer->words.back().empty()) {
+                    if (g_pRenderServer->words.empty()) {
+                        continue;
+                    }
+
+                    if (g_pRenderServer->words.back().empty() && g_pRenderServer->words.size() > 1) {
                         g_pRenderServer->words.pop_back();
                     }
-                    g_pRenderServer->words.back().pop_back();
+                    else if (!g_pRenderServer->words.back().empty()) {
+                        g_pRenderServer->words.back().pop_back();
+                    }
+                    
                     continue;
                 }
 

@@ -2,6 +2,7 @@
 #include <chrono>
 #include <thread>
 
+// helped by gemini 4 auto
 class FrameTimeLimit {
 public:
     using Clock = std::chrono::steady_clock;
