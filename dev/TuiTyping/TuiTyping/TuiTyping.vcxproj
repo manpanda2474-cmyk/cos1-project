@@ -139,7 +139,15 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="TuiTyping.cpp" />
+    <ClCompile Include="InputBuffer.cpp" />
+    <ClCompile Include="RenderServer.cpp" />
+    <ClCompile Include="main.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="ConsoleMode.h" />
+    <ClInclude Include="FrameTimeLimit.h" />
+    <ClInclude Include="InputBuffer.h" />
+    <ClInclude Include="RenderServer.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

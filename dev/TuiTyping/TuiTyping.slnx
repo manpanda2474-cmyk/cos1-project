@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="TuiTyping/TuiTyping.vcxproj" />
+  <Project Path="TuiTyping/TuiTyping.vcxproj" Id="a06ad75c-3d8e-4e23-a422-8f82cb844f83" />
 </Solution>
