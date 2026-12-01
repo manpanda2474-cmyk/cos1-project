@@ -1,30 +1,10 @@
 # 🚀 Welcome to Project & Portfolio!
 
-This repository will be used to keep track of research and development conducted in this class. Follow the instructions below to get started.
-cos
-### Getting Started
-
-**1.** Review the [About](./docs/01_about/README.md) README and all of the links it provides.
-
-**2.** Review the documentation and [Getting Started](./docs/02_getting_started/README.md) steps in this repository's docs folder.
-
-**3.** Attend the first Live Lecture to see a live setup demo. If you are unable to attend, make sure to watch the archive.
-
-### Next Steps...
-
-After completing the above steps, feel free to begin updating this readme where indicated below. Remember to update this document each week to receive proper credit for the weekly Milestone assignment.
-
-<br>
-
-> ❗️ &nbsp; Now that you have read to this point, go ahead and delete this sentence and everything above it.
-
-<br>
-
 # Project & Portfolio 1
 
 ### Student First & Last Name
 
-Hello my name is [enter name]. I am a student from [where are you from?]. The purpose of this repository is to practice development using version control. This work will help me begin to build a portfolio of skills and accomplishment that can be shared in the future.
+Hello my name is Gavin. I am a student from VA. The purpose of this repository is to practice development using version control. This work will help me begin to build a portfolio of skills and accomplishment that can be shared in the future.
 
 <br>
 
@@ -44,7 +24,13 @@ Each week I will summarize my milestone activity and progress by writing a stand
 
 ### Week 1
 
-Replace this paragraph with your stand up for this week. Use the prompts above to summarize your most recent milestone activity and work.
+Overview: I was out of the house for most of the week, so I didn't get as much done as I might've wanted to. I refactored my rendering server to comfortably build out my outputs, and submit them to cout simultaneously. I also fixed up some smaller details around current architecture.
+
+Challenges: Turns out that writing to the TUI in coherent ways on a frame system is quite difficult. I found it quite hard to maintain state and wrap my head around how everything should be piped together.
+
+Accomplishments: I got it working! That's kind of the biggest thing. I am now able to display the test, display the words typed by the user, and even got some extra sauce on there.
+
+Next Steps: Next up is working on the test generation and management systems. The render server I made should be able to be easily hooked up into anything else I make, so it shouldn't be too hard to be comfortable testing those new systems.
 
 ### Week 2
 
