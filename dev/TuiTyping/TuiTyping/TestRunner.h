@@ -4,17 +4,26 @@
 #include <vector>
 #include "TestGenerator.h"
 
-struct testResults {};
+struct testResults {
+	double wpm;
+	double wpmRaw;
+	double acc;
+	int char_correct;
+	int char_incorrect;
+	int char_extra;
+	int char_missed;
+	double time;
+};
 
 class TestRunner
 {
 protected:
 	using Clock = std::chrono::steady_clock;
-	Clock::time_point m_startTime;
-	Clock::time_point m_endTime;
+	Clock::time_point m_startTime{};
+	Clock::time_point m_endTime{};
 	bool m_testOver;
 
-	TestGenerator m_generator;
+	TestGenerator* m_pTestGenerator;
 
 public:
 	std::vector<std::string> m_typedWords;
@@ -25,6 +34,6 @@ public:
 	virtual void newTest(int goal) = 0;
 	virtual bool isTestOver() const;
 	virtual int getGoalRemaining() const = 0;
-	virtual testResults getResults() const = 0;
+	virtual testResults getResults() const;
 };
 
