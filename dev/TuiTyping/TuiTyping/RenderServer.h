@@ -45,10 +45,13 @@ struct cell {
 	cell(char c, uint8_t stateFlag) : m_char(c), m_stateFlag(stateFlag) {}
 };
 
+class TestRunner;
+
 class RenderServer
 {
 private:
 	HANDLE m_hOut;
+	const TestRunner* m_testRunner;
 	std::vector<size_t> m_lineBreakIndexes; // contains the indexes of every word that starts a new line.
 	std::vector<std::vector<cell>> m_shownBufferLines;
 	int m_rows = 24;
@@ -65,11 +68,8 @@ private:
 	static Color3 colorForCell(uint8_t stateFlag);
 
 public:
-	std::vector<std::string> words;
-	std::vector<std::string> testWords;
-
 	void writeScreen();
 	void resizeScreen(int rows, int columns);
-	explicit RenderServer(HANDLE hOut);
+	RenderServer(HANDLE hOut, const TestRunner* testRunner);
 };
 

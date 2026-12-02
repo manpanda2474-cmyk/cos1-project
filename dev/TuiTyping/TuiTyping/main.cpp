@@ -3,6 +3,8 @@
 #include "ConsoleMode.h"
 #include "FrameTimeLimit.h"
 #include "InputBuffer.h"
+#include "TestRunner.h"
+#include "TimedTestRunner.h"
 
 int main()
 {
@@ -13,11 +15,12 @@ int main()
     std::cout << SHOW_ALTERNATE_BUFFER(true);
 
     InputBuffer* g_pInputBuffer = new InputBuffer(hIn);
+    TestRunner* g_pTestRunner = new TimedTestRunner();
 
     FrameTimeLimit* g_pFrameTimeLimiter = new FrameTimeLimit(std::chrono::milliseconds(10));
-    RenderServer* g_pRenderServer = new RenderServer(hOut);
+    RenderServer* g_pRenderServer = new RenderServer(hOut, g_pTestRunner);
 
-    g_pRenderServer->testWords = { "this", "is", "my", "example", "test", "that", "showcases", "the", "functionality", "of", "the", "render", "server" };
+    g_pTestRunner->m_testWords = { "this", "is", "my", "example", "test", "that", "showcases", "the", "functionality", "of", "the", "render", "server" };
 
     bool exit = false;
     while (!exit) {
@@ -39,28 +42,28 @@ int main()
                 }
 
                 if (k.vk == VK_SPACE) {
-                    g_pRenderServer->words.push_back(std::string());
+                    g_pTestRunner->m_typedWords.push_back(std::string());
                     continue;
                 }
 
                 if (k.vk == VK_BACK) {
-                    if (g_pRenderServer->words.empty()) {
+                    if (g_pTestRunner->m_typedWords.empty()) {
                         continue;
                     }
 
-                    if (g_pRenderServer->words.back().empty() && g_pRenderServer->words.size() > 1) {
-                        g_pRenderServer->words.pop_back();
+                    if (g_pTestRunner->m_typedWords.back().empty() && g_pTestRunner->m_typedWords.size() > 1) {
+                        g_pTestRunner->m_typedWords.pop_back();
                     }
-                    else if (!g_pRenderServer->words.back().empty()) {
-                        g_pRenderServer->words.back().pop_back();
+                    else if (!g_pTestRunner->m_typedWords.back().empty()) {
+                        g_pTestRunner->m_typedWords.back().pop_back();
                     }
                     
                     continue;
                 }
 
                 if ((k.ch >= L'a' && k.ch <= L'z') || (k.ch >= L'A' && k.ch <= L'Z')) { // TODO: shift this to VK checks for keymap support (stretch goal?)
-                    if (g_pRenderServer->words.empty()) { g_pRenderServer->words.push_back(std::string()); }
-                    g_pRenderServer->words.back() += static_cast<char>(k.ch);
+                    if (g_pTestRunner->m_typedWords.empty()) { g_pTestRunner->m_typedWords.push_back(std::string()); }
+                    g_pTestRunner->m_typedWords.back() += static_cast<char>(k.ch);
                     continue;
                 }
             }

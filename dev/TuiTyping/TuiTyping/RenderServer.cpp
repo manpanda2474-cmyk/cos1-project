@@ -1,4 +1,5 @@
 #include "RenderServer.h"
+#include "TestRunner.h"
 
 //helped by gemini 4 neon
 // TODO: support tying beyond test set, optionally. this should be
@@ -12,8 +13,8 @@ namespace {
 	constexpr int kHorizontalPadding = 8;
 }
 
-RenderServer::RenderServer(HANDLE hOut) : m_hOut(hOut) {
-	words = { std::string() };
+RenderServer::RenderServer(HANDLE hOut, const TestRunner* testRunner)
+	: m_hOut(hOut), m_testRunner(testRunner) {
 	m_shownBufferLines.resize(3);
 
 	if (m_hOut != nullptr && m_hOut != INVALID_HANDLE_VALUE) {
@@ -46,17 +47,20 @@ void RenderServer::resizeScreen(int rows, int columns) {
 }
 
 size_t RenderServer::wordDisplayWidth(size_t wordIndex) const {
+	const auto& testWords = m_testRunner->m_testWords;
+	const auto& typedWords = m_testRunner->m_typedWords;
 	const size_t targetLen = testWords[wordIndex].size();
-	if (wordIndex < words.size()) {
-		return std::max(targetLen, words[wordIndex].size());
+	if (wordIndex < typedWords.size()) {
+		return std::max(targetLen, typedWords[wordIndex].size());
 	}
 	return targetLen;
 }
 
 bool RenderServer::computeNextLineBreak() {
-	if (testWords.empty()) {
+	if (!m_testRunner || m_testRunner->m_testWords.empty()) {
 		return false;
 	}
+	const auto& testWords = m_testRunner->m_testWords;
 	if (m_lineBreakIndexes.empty()) {
 		m_lineBreakIndexes.push_back(0);
 	}
@@ -81,10 +85,11 @@ bool RenderServer::computeNextLineBreak() {
 
 void RenderServer::ensureLineBreaks(size_t currWord, size_t& currLineIndex) {
 	currLineIndex = 0;
-	if (testWords.empty()) {
+	if (!m_testRunner || m_testRunner->m_testWords.empty()) {
 		m_lineBreakIndexes.clear();
 		return;
 	}
+	const auto& testWords = m_testRunner->m_testWords;
 
 	if (!m_lineBreakIndexes.empty() && m_lineBreakIndexes.back() >= testWords.size()) {
 		m_lineBreakIndexes.clear();
@@ -132,12 +137,18 @@ std::vector<cell> RenderServer::buildLineCells(
 	int& cursorColOffset) const
 {
 	std::vector<cell> cells;
+	if (!m_testRunner) {
+		return cells;
+	}
+	const auto& testWords = m_testRunner->m_testWords;
+	const auto& typedWords = m_testRunner->m_typedWords;
+
 	endWord = std::min(endWord, testWords.size());
 	const std::string emptyStr;
 
 	for (size_t i = startWord; i < endWord; ++i) {
 		const std::string& target = testWords[i];
-		const std::string& typed = (i < words.size()) ? words[i] : emptyStr;
+		const std::string& typed = (i < typedWords.size()) ? typedWords[i] : emptyStr;
 		const bool wordHasError = (i < activeWord) && (typed != target);
 		const uint8_t underlineBit = wordHasError ? CELL_ERROR_UNDERLINE : 0;
 
@@ -194,10 +205,13 @@ void RenderServer::writeScreen() {
 	int cursorColOffset = 0;
 	int unusedCursor = 0;
 
-	if (!testWords.empty()) {
-		// Current cursor word is words.size() - 1 (clamped to valid testWords range).
+	if (m_testRunner && !m_testRunner->m_testWords.empty()) {
+		const auto& testWords = m_testRunner->m_testWords;
+		const auto& typedWords = m_testRunner->m_typedWords;
+
+		// Current cursor word is typedWords.size() - 1 (clamped to valid testWords range).
 		// This word determines the center line.
-		const size_t activeWord = words.empty() ? 0 : (words.size() - 1);
+		const size_t activeWord = typedWords.empty() ? 0 : (typedWords.size() - 1);
 		size_t currWord = activeWord;
 		if (currWord >= testWords.size()) {
 			currWord = testWords.size() - 1;
@@ -299,6 +313,9 @@ void RenderServer::writeScreen() {
 
 		frame += RESET_STYLE();
 	}
+
+	frame += WRITE_HEAD_AT(topRow + 4, startCol);
+	frame += std::to_string(m_testRunner->getGoalRemaining());
 
 	const int cursorRow = std::min(m_rows, topRow + 1);
 	const int cursorCol = std::clamp(startCol + cursorColOffset, 1, m_cols);
