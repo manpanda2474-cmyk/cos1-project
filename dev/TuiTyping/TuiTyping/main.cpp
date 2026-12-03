@@ -15,7 +15,7 @@ int main()
     ConsoleModeGuard* g_pGuard = new ConsoleModeGuard(hIn, hOut);
 
     std::cout << SHOW_ALTERNATE_BUFFER(true);
-    srand(time(nullptr));
+    srand((unsigned int)time(nullptr));
 
     InputBuffer* g_pInputBuffer = new InputBuffer(hIn);
     TestRunner* g_pTestRunner = new TimedTestRunner();

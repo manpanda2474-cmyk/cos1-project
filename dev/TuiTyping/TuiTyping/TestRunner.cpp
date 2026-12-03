@@ -9,6 +9,9 @@ bool TestRunner::isTestOver() const
 {
 	return m_testOver;
 }
+bool TestRunner::isTestStarted() const {
+	return m_startTime != Clock::time_point{};
+}
 
 testResults TestRunner::getResults() const {
 	testResults out{};
@@ -42,14 +45,16 @@ testResults TestRunner::getResults() const {
 			}
 		}
 
-		int diff = typed.size() - target.size();
-		missed += diff > 0 ? diff : 0;
+		if (i < m_typedWords.size() - 1) { // if there is a next word
+			int diff = (int)target.size() - (int)typed.size();
+			missed += diff > 0 ? diff : 0;
+		}
 	}
 
-	out.wpm = (correct / 5.0) / std::chrono::duration_cast<std::chrono::minutes>(m_endTime - m_startTime).count();
-	out.wpmRaw = ((static_cast<double>(correct) + incorrect + extra) / 5) / std::chrono::duration_cast<std::chrono::minutes>(m_endTime - m_startTime).count();
+	out.wpm = (correct / 5.0) / std::chrono::duration<double, std::ratio<60>>(m_endTime - m_startTime).count();
+	out.wpmRaw = ((static_cast<double>(correct) + incorrect + extra) / 5) / std::chrono::duration<double, std::ratio<60>>(m_endTime - m_startTime).count();
 	out.acc = correct / (static_cast<double>(correct) + incorrect + extra);
-	out.time = std::chrono::duration_cast<std::chrono::seconds>(m_endTime - m_startTime).count();
+	out.time = (double)std::chrono::duration_cast<std::chrono::seconds>(m_endTime - m_startTime).count();
 
 	return out;
 }

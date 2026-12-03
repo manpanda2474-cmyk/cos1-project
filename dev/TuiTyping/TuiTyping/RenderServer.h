@@ -51,7 +51,7 @@ class RenderServer
 {
 private:
 	HANDLE m_hOut;
-	const TestRunner* m_testRunner;
+	const TestRunner* m_pTestRunner;
 	std::vector<size_t> m_lineBreakIndexes; // contains the indexes of every word that starts a new line.
 	std::vector<std::vector<cell>> m_shownBufferLines;
 	int m_rows = 24;
@@ -59,6 +59,7 @@ private:
 	size_t m_maxLineWidth = 36;
 	bool m_needsFullClear = true;
 	std::string m_lastFrame;
+	bool m_wasLastFrameEnd = false;
 
 	void updateMaxLineWidth();
 	size_t wordDisplayWidth(size_t wordIndex) const;
@@ -66,10 +67,13 @@ private:
 	void ensureLineBreaks(size_t currWord, size_t& currLineIndex);
 	std::vector<cell> buildLineCells(size_t startWord, size_t endWord, size_t currWord, size_t activeWord, int& cursorColOffset) const;
 	static Color3 colorForCell(uint8_t stateFlag);
+	void createTestFrame(std::string& frame);
+	void createEndFrame(std::string& frame);
 
 public:
 	void writeScreen();
 	void resizeScreen(int rows, int columns);
+	void setDirtyScreen();
 	RenderServer(HANDLE hOut, const TestRunner* testRunner);
 };
 

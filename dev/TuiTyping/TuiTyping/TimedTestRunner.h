@@ -11,6 +11,6 @@ public:
 	virtual void newTest(int goal);
 	//virtual bool isTestOver() const;
 	virtual int getGoalRemaining() const;
-	virtual testResults getResults() const;
+	//virtual testResults getResults() const;
 };
 

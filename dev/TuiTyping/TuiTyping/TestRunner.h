@@ -33,6 +33,7 @@ public:
 	virtual void testTick() = 0;
 	virtual void newTest(int goal) = 0;
 	virtual bool isTestOver() const;
+	bool isTestStarted() const;
 	virtual int getGoalRemaining() const = 0;
 	virtual testResults getResults() const;
 };

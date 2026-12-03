@@ -140,6 +140,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="InputBuffer.cpp" />
+    <ClCompile Include="PopupManager.cpp" />
     <ClCompile Include="RenderServer.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="TestGenerator.cpp" />
@@ -149,7 +150,9 @@
   <ItemGroup>
     <ClInclude Include="ConsoleMode.h" />
     <ClInclude Include="FrameTimeLimit.h" />
+    <ClInclude Include="Global.h" />
     <ClInclude Include="InputBuffer.h" />
+    <ClInclude Include="PopupManager.h" />
     <ClInclude Include="RenderServer.h" />
     <ClInclude Include="TestGenerator.h" />
     <ClInclude Include="TestRunner.h" />

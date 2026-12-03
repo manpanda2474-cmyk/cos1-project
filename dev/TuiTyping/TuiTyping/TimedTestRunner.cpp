@@ -45,7 +45,7 @@ int TimedTestRunner::getGoalRemaining() const
 		(int)m_testDuration.count();
 }
 
-testResults TimedTestRunner::getResults() const
-{
-	return testResults();
-}
+//testResults TimedTestRunner::getResults() const
+//{
+//	return testResults();
+//}
