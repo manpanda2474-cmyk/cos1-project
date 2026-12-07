@@ -139,15 +139,31 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="ConsoleMode.cpp" />
+    <ClCompile Include="FrameTimeLimit.cpp" />
     <ClCompile Include="InputBuffer.cpp" />
+    <ClCompile Include="PopupManager.cpp" />
     <ClCompile Include="RenderServer.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="TestGenerator.cpp" />
+    <ClCompile Include="TestRunner.cpp" />
+    <ClCompile Include="TimedTestRunner.cpp" />
+    <ClCompile Include="WordTestRunner.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ConsoleMode.h" />
     <ClInclude Include="FrameTimeLimit.h" />
+    <ClInclude Include="Global.h" />
     <ClInclude Include="InputBuffer.h" />
+    <ClInclude Include="PopupManager.h" />
     <ClInclude Include="RenderServer.h" />
+    <ClInclude Include="TestGenerator.h" />
+    <ClInclude Include="TestRunner.h" />
+    <ClInclude Include="TimedTestRunner.h" />
+    <ClInclude Include="WordTestRunner.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="word-freq-top5000.csv" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

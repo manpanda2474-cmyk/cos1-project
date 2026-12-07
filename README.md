@@ -34,7 +34,13 @@ Next Steps: Next up is working on the test generation and management systems. Th
 
 ### Week 2
 
-My next stand up will go here...
+Overview - Over the past week I worked on a pop-up menu system, showing people inputs and giving them control over what kind of test they're doing and the goal of the test. I also added theme support, too. This came with a good amount of refactoring and moving things around, but I have the ground work to add almost anything over week 3 & 4.
+
+Challenges - My biggest problem was with making sure my pop-up could affect and modify the state across the entire program. I didn't want to have a messy network of recursive inclusions, so I opted to have a central & global struct that maintains shared state. This doesn't include any other files, so it can be seen & modified from anywhere. I have to be careful about how it's consumed & used, though.
+
+Accomplishments - I got the project roughly where I want it in terms of structure. I'm quite happy with it, and don't expect any other major problems that need restructuring or rewriting.
+
+Next Steps - Next week, I'd like to focus on adding more settings and comfort features. I'd like to add sounds, some for-fun mode modifiers, and a live WPM counter during the test. I'd also like to improve the search on my menu.
 
 ### Week 3
 
