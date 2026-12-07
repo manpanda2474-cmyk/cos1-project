@@ -146,6 +146,7 @@
     <ClCompile Include="TestGenerator.cpp" />
     <ClCompile Include="TestRunner.cpp" />
     <ClCompile Include="TimedTestRunner.cpp" />
+    <ClCompile Include="WordTestRunner.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ConsoleMode.h" />
@@ -157,6 +158,7 @@
     <ClInclude Include="TestGenerator.h" />
     <ClInclude Include="TestRunner.h" />
     <ClInclude Include="TimedTestRunner.h" />
+    <ClInclude Include="WordTestRunner.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="word-freq-top5000.csv" />

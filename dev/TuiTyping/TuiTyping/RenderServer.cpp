@@ -1,4 +1,5 @@
 #include "RenderServer.h"
+#include "PopupManager.h"
 #include "TestRunner.h"
 #include <cmath>
 #include <iomanip>
@@ -16,8 +17,15 @@ namespace {
 	constexpr int kHorizontalPadding = 8;
 }
 
-RenderServer::RenderServer(HANDLE hOut, const TestRunner* testRunner)
-	: m_hOut(hOut), m_pTestRunner(testRunner) {
+RenderServer::RenderServer(
+	HANDLE hOut,
+	const TestRunner* testRunner,
+	const AppSettings* settings,
+	const PopupManager* popupManager)
+	: m_hOut(hOut),
+	m_pTestRunner(testRunner),
+	m_pSettings(settings),
+	m_pPopupManager(popupManager) {
 	m_shownBufferLines.resize(3);
 
 	if (m_hOut != nullptr && m_hOut != INVALID_HANDLE_VALUE) {
@@ -37,7 +45,8 @@ RenderServer::RenderServer(HANDLE hOut, const TestRunner* testRunner)
 
 void RenderServer::updateMaxLineWidth() {
 	const int usable = std::max(1, m_cols - kHorizontalPadding);
-	m_maxLineWidth = static_cast<size_t>(std::min(usable, kMaxPreferredLineWidth));
+	const int preferred = m_pSettings ? std::max(10, m_pSettings->maxPreferredLineWidth) : kMaxPreferredLineWidth;
+	m_maxLineWidth = static_cast<size_t>(std::min(usable, preferred));
 }
 
 void RenderServer::resizeScreen(int rows, int columns) {
@@ -190,16 +199,18 @@ std::vector<cell> RenderServer::buildLineCells(
 	return cells;
 }
 
-Color3 RenderServer::colorForCell(uint8_t stateFlag) {
+Color3 RenderServer::colorForCell(uint8_t stateFlag) const {
+	const ThemePalette defaultTheme = makeDefaultTheme();
+	const ThemePalette& theme = m_pSettings ? m_pSettings->theme : defaultTheme;
 	const uint8_t baseFlag = static_cast<uint8_t>(stateFlag & ~CELL_ERROR_UNDERLINE);
 	switch (baseFlag) {
 	case CELL_REAL:
-		return Color3{ 235, 235, 235 }; // white for characters that match the test
+		return theme.textCorrect; // color for characters that match the test
 	case CELL_WRONG:
-		return Color3{ 235, 87, 87 };   // red for incorrect/mistyped chars
+		return theme.textWrong;   // color for incorrect/mistyped chars
 	case CELL_TEST:
 	default:
-		return Color3{ 115, 115, 125 }; // muted gray for pending characters
+		return theme.textPending; // color for pending characters
 	}
 }
 
@@ -390,8 +401,13 @@ void RenderServer::writeScreen() {
 		return;
 	}
 
+	const bool popupActive = (m_pPopupManager != nullptr && m_pPopupManager->isMenuActive());
+	if (m_wasPopupActive && !popupActive) {
+		m_needsFullClear = true;
+	}
+
 	const bool testOver = m_pTestRunner->isTestOver();
-	if (testOver && m_wasLastFrameEnd && !m_needsFullClear) {
+	if (testOver && m_wasLastFrameEnd && !m_needsFullClear && !popupActive && !m_wasPopupActive) {
 		return;
 	}
 
@@ -413,7 +429,11 @@ void RenderServer::writeScreen() {
 		this->createTestFrame(frame);
 	}
 
-	// create pop up here
+	if (popupActive) {
+		frame += m_pPopupManager->drawMenu(m_rows, m_cols);
+	}
+
+	m_wasPopupActive = popupActive;
 
 	if (!m_needsFullClear && frame == m_lastFrame) {
 		return;
@@ -432,4 +452,16 @@ void RenderServer::setDirtyScreen() {
 	m_needsFullClear = true;
 	m_wasLastFrameEnd = false;
 	m_lastFrame.clear();
+}
+
+void RenderServer::applySettings() {
+	updateMaxLineWidth();
+	m_lineBreakIndexes.clear();
+	setDirtyScreen();
+}
+
+void RenderServer::setTestRunner(const TestRunner* testRunner) {
+	m_pTestRunner = testRunner;
+	m_lineBreakIndexes.clear();
+	setDirtyScreen();
 }
