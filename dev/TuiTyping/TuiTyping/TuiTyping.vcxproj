@@ -139,6 +139,8 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="ConsoleMode.cpp" />
+    <ClCompile Include="FrameTimeLimit.cpp" />
     <ClCompile Include="InputBuffer.cpp" />
     <ClCompile Include="PopupManager.cpp" />
     <ClCompile Include="RenderServer.cpp" />
