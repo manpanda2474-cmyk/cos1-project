@@ -30,6 +30,7 @@ public:
 	std::vector<std::string> m_testWords;
 
 	TestRunner();
+	virtual ~TestRunner();
 	virtual void testTick() = 0;
 	virtual void newTest(int goal) = 0;
 	virtual bool isTestOver() const;

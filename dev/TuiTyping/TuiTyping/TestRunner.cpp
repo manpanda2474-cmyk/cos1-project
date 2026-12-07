@@ -5,6 +5,12 @@ TestRunner::TestRunner() :
 	m_testOver(false)
 {}
 
+TestRunner::~TestRunner()
+{
+	delete m_pTestGenerator;
+	m_pTestGenerator = nullptr;
+}
+
 bool TestRunner::isTestOver() const
 {
 	return m_testOver;
