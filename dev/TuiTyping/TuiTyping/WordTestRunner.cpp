@@ -12,8 +12,8 @@ void WordTestRunner::testTick()
 		m_startTime = Clock::now();
 	}
 
-	int typeSize = m_typedWords.size();
-	int testSize = m_testWords.size();
+	size_t typeSize = m_typedWords.size();
+	size_t testSize = m_testWords.size();
 
 	if (typeSize < testSize) {
 		return;
@@ -51,5 +51,5 @@ int WordTestRunner::getGoalRemaining() const
 		return m_testWords.size();
 	}
 
-	return (m_testWords.size() - m_typedWords.size()) + 1;
+	return (int)((m_testWords.size() - m_typedWords.size()) + 1);
 }

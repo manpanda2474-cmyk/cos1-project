@@ -1,8 +1,8 @@
 #include "TestRunner.h"
 
 TestRunner::TestRunner() :
-	m_pTestGenerator(new TestGenerator()),
-	m_testOver(false)
+	m_testOver(false),
+	m_pTestGenerator(new TestGenerator())
 {}
 
 TestRunner::~TestRunner()
@@ -30,14 +30,14 @@ testResults TestRunner::getResults() const {
 	int& extra = out.char_extra;
 	int& missed = out.char_missed;
 
-	for (int i = 0; i < m_typedWords.size(); i++) {
+	for (size_t i = 0; i < m_typedWords.size(); i++) {
 		if (i >= m_testWords.size()) {
 			continue;
 		}
 		std::string typed = m_typedWords[i];
 		std::string target = m_testWords[i];
 
-		for (int c = 0; c < typed.size(); c++) {
+		for (size_t c = 0; c < typed.size(); c++) {
 			if (c >= target.size()) {
 				extra++;
 				continue;
@@ -52,7 +52,7 @@ testResults TestRunner::getResults() const {
 		}
 
 		if (i < m_typedWords.size() - 1) { // if there is a next word
-			int diff = (int)target.size() - (int)typed.size();
+			size_t diff = target.size() - typed.size();
 			missed += diff > 0 ? diff : 0;
 		}
 	}
