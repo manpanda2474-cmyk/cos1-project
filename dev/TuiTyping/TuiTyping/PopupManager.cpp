@@ -308,39 +308,56 @@ bool PopupManager::isMenuActive() const {
 	return m_isActive;
 }
 
+void PopupManager::moveUp() {
+	if (!m_filteredIndices.empty()) {
+		if (m_selectedIndex == 0) {
+			m_selectedIndex = m_filteredIndices.size() - 1;
+		}
+		else {
+			--m_selectedIndex;
+		}
+		if (m_selectedIndex < m_scrollOffset) {
+			m_scrollOffset = m_selectedIndex;
+		}
+		else if (m_selectedIndex >= m_scrollOffset + kMaxVisibleRows) {
+			m_scrollOffset = m_selectedIndex - kMaxVisibleRows + 1;
+		}
+	}
+}
+
+void PopupManager::moveDown() {
+	if (!m_filteredIndices.empty()) {
+		m_selectedIndex = (m_selectedIndex + 1) % m_filteredIndices.size();
+		if (m_selectedIndex < m_scrollOffset) {
+			m_scrollOffset = m_selectedIndex;
+		}
+		else if (m_selectedIndex >= m_scrollOffset + kMaxVisibleRows) {
+			m_scrollOffset = m_selectedIndex - kMaxVisibleRows + 1;
+		}
+	}
+}
+
 void PopupManager::handleKey(const KeyEvent& key) {
 	if (!m_isActive) {
 		return;
 	}
 
+	if (key.vk == VK_TAB) {
+		if (key.controlState & SHIFT_PRESSED)
+			moveUp();
+		else 	
+			moveDown();
+		
+		return;
+	}
+
 	if (key.vk == VK_UP) {
-		if (!m_filteredIndices.empty()) {
-			if (m_selectedIndex == 0) {
-				m_selectedIndex = m_filteredIndices.size() - 1;
-			}
-			else {
-				--m_selectedIndex;
-			}
-			if (m_selectedIndex < m_scrollOffset) {
-				m_scrollOffset = m_selectedIndex;
-			}
-			else if (m_selectedIndex >= m_scrollOffset + kMaxVisibleRows) {
-				m_scrollOffset = m_selectedIndex - kMaxVisibleRows + 1;
-			}
-		}
+		moveUp();
 		return;
 	}
 
 	if (key.vk == VK_DOWN) {
-		if (!m_filteredIndices.empty()) {
-			m_selectedIndex = (m_selectedIndex + 1) % m_filteredIndices.size();
-			if (m_selectedIndex < m_scrollOffset) {
-				m_scrollOffset = m_selectedIndex;
-			}
-			else if (m_selectedIndex >= m_scrollOffset + kMaxVisibleRows) {
-				m_scrollOffset = m_selectedIndex - kMaxVisibleRows + 1;
-			}
-		}
+		moveDown();
 		return;
 	}
 

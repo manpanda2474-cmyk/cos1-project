@@ -47,6 +47,8 @@ private:
 	const MenuPage& currentMenu() const;
 	void rebuildFilter();
 	void pushMenu(MenuId id);
+	void moveUp();
+	void moveDown();
 
 public:
 	explicit PopupManager(AppContext& ctx);
