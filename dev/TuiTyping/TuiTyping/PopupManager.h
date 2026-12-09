@@ -40,15 +40,17 @@ private:
 	std::vector<size_t> m_filteredIndices;
 	size_t m_selectedIndex = 0;
 	size_t m_scrollOffset = 0;
+	std::string m_subMenuLabel;
 
 	static constexpr size_t kMaxVisibleRows = 7;
 
 	void registerMenus();
 	const MenuPage& currentMenu() const;
-	void rebuildFilter();
+	void rebuildFilter(bool resetIndex = true);
 	void pushMenu(MenuId id);
 	void moveUp();
 	void moveDown();
+	void setScrollOffset();
 
 public:
 	explicit PopupManager(AppContext& ctx);

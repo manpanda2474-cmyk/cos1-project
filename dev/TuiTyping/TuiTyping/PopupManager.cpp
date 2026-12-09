@@ -255,7 +255,7 @@ const MenuPage& PopupManager::currentMenu() const {
 	return m_menus.at(MenuId::Root);
 }
 
-void PopupManager::rebuildFilter() {
+void PopupManager::rebuildFilter(bool resetIndex) {
 	m_filteredIndices.clear();
 	const auto& options = currentMenu().options;
 	for (size_t i = 0; i < options.size(); ++i) {
@@ -266,8 +266,19 @@ void PopupManager::rebuildFilter() {
 			m_filteredIndices.push_back(i);
 		}
 	}
-	m_selectedIndex = 0;
-	m_scrollOffset = 0;
+	if (resetIndex) {
+		m_selectedIndex = 0;
+		m_scrollOffset = 0;
+	}
+}
+
+void PopupManager::setScrollOffset() {
+	if (m_selectedIndex < m_scrollOffset) {
+		m_scrollOffset = m_selectedIndex;
+	}
+	else if (m_selectedIndex >= m_scrollOffset + kMaxVisibleRows) {
+		m_scrollOffset = m_selectedIndex - kMaxVisibleRows + 1;
+	}
 }
 
 void PopupManager::pushMenu(MenuId id) {
@@ -281,6 +292,7 @@ void PopupManager::open(MenuId startMenu) {
 	m_menuStack.clear();
 	m_menuStack.push_back(startMenu);
 	m_searchQuery.clear();
+	m_subMenuLabel = std::string();
 	rebuildFilter();
 }
 
@@ -297,7 +309,28 @@ void PopupManager::goBack() {
 	if (m_menuStack.size() > 1) {
 		m_menuStack.pop_back();
 		m_searchQuery.clear();
-		rebuildFilter();
+
+		bool flag = true;
+		if (m_subMenuLabel != std::string()) { // this sucks, but there's no other way to restore position :(
+			const std::vector<MenuEntry>& vec = currentMenu().options;
+			int valid = 0;
+			for (int entry = 0; entry < currentMenu().options.size(); entry++) {
+				const MenuEntry& ent = vec[entry];
+
+				if (ent.label == m_subMenuLabel) {
+					m_selectedIndex = valid;
+					m_subMenuLabel.clear();
+					setScrollOffset();
+					flag = false;
+					break;
+				}
+
+				if (!ent.visibleFn || ent.visibleFn()) {
+					valid++;
+				}
+			}
+		}
+		rebuildFilter(flag);
 	}
 	else {
 		close();
@@ -316,24 +349,15 @@ void PopupManager::moveUp() {
 		else {
 			--m_selectedIndex;
 		}
-		if (m_selectedIndex < m_scrollOffset) {
-			m_scrollOffset = m_selectedIndex;
-		}
-		else if (m_selectedIndex >= m_scrollOffset + kMaxVisibleRows) {
-			m_scrollOffset = m_selectedIndex - kMaxVisibleRows + 1;
-		}
+		
+		setScrollOffset();
 	}
 }
 
 void PopupManager::moveDown() {
 	if (!m_filteredIndices.empty()) {
 		m_selectedIndex = (m_selectedIndex + 1) % m_filteredIndices.size();
-		if (m_selectedIndex < m_scrollOffset) {
-			m_scrollOffset = m_selectedIndex;
-		}
-		else if (m_selectedIndex >= m_scrollOffset + kMaxVisibleRows) {
-			m_scrollOffset = m_selectedIndex - kMaxVisibleRows + 1;
-		}
+		setScrollOffset();
 	}
 }
 
@@ -367,6 +391,7 @@ void PopupManager::handleKey(const KeyEvent& key) {
 			const bool shouldClose = entry.closesMenu;
 			const std::function<void()> callback = entry.callback;
 			if (callback) {
+				m_subMenuLabel = entry.label;
 				callback();
 			}
 			if (shouldClose) {
