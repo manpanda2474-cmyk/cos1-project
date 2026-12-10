@@ -19,6 +19,30 @@ bool TestRunner::isTestStarted() const {
 	return m_startTime != Clock::time_point{};
 }
 
+int TestRunner::getCurrentWPM() const {
+	size_t correct = 0;
+
+	for (size_t i = 0; i < m_typedWords.size(); i++) {
+		if (i >= m_testWords.size()) {
+			continue;
+		}
+		const std::string& typed = m_typedWords[i];
+		const std::string& target = m_testWords[i];
+
+		for (size_t c = 0; c < typed.size(); c++) {
+			if (c >= target.size()) {
+				continue;
+			}
+			else if (typed[c] == target[c]) {
+				correct++;
+				continue;
+			}
+		}
+	}
+
+	return (correct / 5.0) / std::chrono::duration<double, std::ratio<60>>(Clock::now() - m_startTime).count();
+}
+
 testResults TestRunner::getResults() const {
 	testResults out{};
 	if (!m_testOver) {

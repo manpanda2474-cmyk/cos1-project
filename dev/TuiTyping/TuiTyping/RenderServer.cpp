@@ -329,10 +329,49 @@ void RenderServer::createTestFrame(std::string& frame) {
 		frame += RESET_STYLE();
 	}
 
+	//above (mode)
+	if (m_pSettings) {
+		const TestType& tt = m_pSettings->testType;
+		const int goal = m_pSettings->activeTestGoal();
+
+		std::string line;
+		switch (tt) {
+		case(TestType::Timed):
+			line.append("time");
+			break;
+		case(TestType::Words):
+			line.append("words");
+			break;
+		default:
+			line.append("tui typing");
+			break;
+		}
+
+		line.append(" " + std::to_string(goal));
+
+		frame += WRITE_HEAD_AT(topRow - 1, (m_cols - static_cast<int>(line.length())) / 2 + 1);
+		frame += ERASE_LINE();
+		frame += line;
+	}
+
+	//below (wpm and goal remaining)
+	static int wpm = 0;
+	static int goal = 0;
 	if (m_pTestRunner != nullptr) {
+		if (std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - m_lastUpdate).count() > 1) {
+			m_lastUpdate = Clock::now();
+			goal = m_pTestRunner->getGoalRemaining();
+			wpm = m_pTestRunner->getCurrentWPM();
+		}
+
+		
 		frame += WRITE_HEAD_AT(topRow + 4, startCol);
 		frame += ERASE_LINE();
-		frame += std::to_string(m_pTestRunner->getGoalRemaining());
+		frame += std::to_string(goal);
+		if (m_pSettings && m_pSettings->liveWPM) {
+			frame += " ";
+			frame += std::to_string(wpm);
+		}
 	}
 
 	const int cursorRow = std::min(m_rows, topRow + 1);
@@ -451,6 +490,7 @@ void RenderServer::writeScreen() {
 void RenderServer::setDirtyScreen() {
 	m_needsFullClear = true;
 	m_wasLastFrameEnd = false;
+	m_lastUpdate = Clock::time_point{};
 	m_lastFrame.clear();
 }
 

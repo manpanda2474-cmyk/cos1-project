@@ -118,6 +118,8 @@ struct AppSettings {
 	int maxPreferredLineWidth = 36;
 	ThemePalette theme = makeDefaultTheme();
 
+	bool liveWPM = true;
+
 	int activeTestGoal() const {
 		return (testType == TestType::Words) ? wordCountGoal : testDurationSeconds;
 	}
