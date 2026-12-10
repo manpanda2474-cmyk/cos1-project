@@ -34,6 +34,7 @@ int main()
 
     FrameTimeLimit* g_pFrameTimeLimiter = new FrameTimeLimit(std::chrono::milliseconds(10));
     RenderServer* g_pRenderServer = new RenderServer(hOut, g_pTestRunner, &ctx.settings, &popupManager);
+    popupManager.resizeScreen(g_pRenderServer->getRows(), g_pRenderServer->getCols());
 
     g_pTestRunner->newTest(ctx.settings.activeTestGoal());
 
@@ -48,6 +49,7 @@ int main()
 
             if (ev->type == EventType::Resize) {
                 g_pRenderServer->resizeScreen(ev->resize.rows, ev->resize.cols);
+                popupManager.resizeScreen(ev->resize.rows, ev->resize.cols);
                 continue;
             }
             if (ev->type == EventType::Key) {

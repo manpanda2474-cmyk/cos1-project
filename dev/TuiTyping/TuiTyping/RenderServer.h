@@ -57,6 +57,8 @@ private:
 public:
 	void writeScreen();
 	void resizeScreen(int rows, int columns);
+	int getRows() const { return m_rows; }
+	int getCols() const { return m_cols; }
 	void setDirtyScreen();
 	void applySettings();
 	void setTestRunner(const TestRunner* testRunner);

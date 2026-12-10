@@ -260,15 +260,15 @@ void RenderServer::createTestFrame(std::string& frame) {
 			activeWord,
 			cursorColOffset);
 
-		// Bottom row: next line (empty when on the last line)
-		if (currLineIndex + 1 < m_lineBreakIndexes.size()) {
-			m_shownBufferLines[2] = buildLineCells(
-				m_lineBreakIndexes[currLineIndex + 1],
-				lineEnd(currLineIndex + 1),
-				currWord,
-				activeWord,
-				unusedCursor);
-		}
+			// Bottom row: next line (empty when on the last line)
+			if (currLineIndex + 1 < m_lineBreakIndexes.size()) {
+				m_shownBufferLines[2] = buildLineCells(
+					m_lineBreakIndexes[currLineIndex + 1],
+					lineEnd(currLineIndex + 1),
+					currWord,
+					activeWord,
+					unusedCursor);
+			}
 	}
 
 	const int centerRow = std::max(2, m_rows / 2);

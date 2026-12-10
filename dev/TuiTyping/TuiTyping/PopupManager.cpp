@@ -129,6 +129,16 @@ void PopupManager::registerMenus() {
 				}
 			},
 			MenuEntry{
+				"Live WPM",
+				[this]() {
+					m_ctx.settings.liveWPM = !m_ctx.settings.liveWPM;
+				},
+				true,
+				[this](){
+					return m_ctx.settings.liveWPM ? "*" : "";
+				}
+			},
+			MenuEntry{
 				"Restart Test",
 				[this]() {
 					m_ctx.actions.restartTest = true;
@@ -270,14 +280,46 @@ void PopupManager::rebuildFilter(bool resetIndex) {
 		m_selectedIndex = 0;
 		m_scrollOffset = 0;
 	}
+	else if (m_filteredIndices.empty()) {
+		m_selectedIndex = 0;
+		m_scrollOffset = 0;
+	}
+	else {
+		m_selectedIndex = std::min(m_selectedIndex, m_filteredIndices.size() - 1);
+		setScrollOffset();
+	}
+}
+
+size_t PopupManager::computeMaxVisibleRows(int screenRows) {
+	if (screenRows <= 5) {
+		return 1;
+	}
+	const int available = (screenRows >= 7) ? (screenRows - 6) : (screenRows - 4); // drop margin with little room
+	return static_cast<size_t>(std::clamp(available, 1, static_cast<int>(kPreferredMaxVisibleRows)));
+}
+
+void PopupManager::resizeScreen(int rows, int /*cols*/) {
+	m_maxVisibleRows = computeMaxVisibleRows(rows);
+	setScrollOffset();
 }
 
 void PopupManager::setScrollOffset() {
+	const size_t visible = std::max<size_t>(1, m_maxVisibleRows);
+	if (m_filteredIndices.empty()) {
+		m_scrollOffset = 0;
+		return;
+	}
 	if (m_selectedIndex < m_scrollOffset) {
 		m_scrollOffset = m_selectedIndex;
 	}
-	else if (m_selectedIndex >= m_scrollOffset + kMaxVisibleRows) {
-		m_scrollOffset = m_selectedIndex - kMaxVisibleRows + 1;
+	else if (m_selectedIndex >= m_scrollOffset + visible) {
+		m_scrollOffset = m_selectedIndex - visible + 1;
+	}
+	const size_t maxOffset = (m_filteredIndices.size() > visible)
+		? (m_filteredIndices.size() - visible)
+		: 0;
+	if (m_scrollOffset > maxOffset) {
+		m_scrollOffset = maxOffset;
 	}
 }
 
@@ -418,14 +460,14 @@ void PopupManager::handleKey(const KeyEvent& key) {
 }
 
 std::string PopupManager::drawMenu(int screenRows, int screenCols) const {
-	if (!m_isActive || screenCols < 16 || screenRows < 7) {
+	if (!m_isActive || screenCols < 16 || screenRows < 5) {
 		return "";
 	}
 
 	const ThemePalette& theme = m_ctx.settings.theme;
 	const int boxWidth = std::min(screenCols, std::clamp(screenCols - 6, 26, 54));
 	const int innerWidth = boxWidth - 2;
-	const int visibleRows = std::min<int>(static_cast<int>(kMaxVisibleRows), std::max(1, screenRows - 6));
+	const int visibleRows = static_cast<int>(computeMaxVisibleRows(screenRows));
 	const int boxHeight = 4 + visibleRows;
 
 	const int startRow = std::max(1, (screenRows - boxHeight) / 2 + 1);
