@@ -22,10 +22,22 @@ bool TestRunner::isTestStarted() const {
 int TestRunner::getCurrentWPM() const {
 	size_t correct = 0;
 
+	if (m_testWords.size() == 0) {
+		size_t c = 0;
+		for (const auto& word : m_typedWords) {
+			for (const auto& _ : word) {
+				c++;
+			}
+		}
+
+		return (c / 5.0) / std::chrono::duration<double, std::ratio<60>>(Clock::now() - m_startTime).count();
+	}
+
 	for (size_t i = 0; i < m_typedWords.size(); i++) {
 		if (i >= m_testWords.size()) {
 			continue;
 		}
+
 		const std::string& typed = m_typedWords[i];
 		const std::string& target = m_testWords[i];
 

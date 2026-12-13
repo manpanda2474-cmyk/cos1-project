@@ -8,6 +8,7 @@
 #include "TestRunner.h"
 #include "TimedTestRunner.h"
 #include "WordTestRunner.h"
+#include "ZenTestRunner.h"
 
 #define VK_C 0x43
 
@@ -25,6 +26,9 @@ int main()
         if (type == TestType::Words) {
             return new WordTestRunner();
         }
+		if (type == TestType::Zen) {
+			return new ZenTestRunner();
+		}
         return new TimedTestRunner();
     };
 

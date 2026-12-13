@@ -180,6 +180,17 @@ void PopupManager::registerMenus() {
 			return (m_ctx.settings.testType == TestType::Words) ? std::string("active") : std::string();
 		}
 	});
+	testTypePage.options.push_back(MenuEntry{
+		"Zen",
+		[this]() {
+			m_ctx.settings.testType = TestType::Zen;
+			m_ctx.actions.switchTestType = true;
+		},
+		true,
+		[this]() {
+			return (m_ctx.settings.testType == TestType::Zen) ? std::string("active") : std::string();
+		}
+	});
 	m_menus[MenuId::TestType] = std::move(testTypePage);
 
 	const int durations[] = { 5, 15, 30, 60, 120 };
