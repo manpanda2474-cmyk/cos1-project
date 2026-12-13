@@ -49,6 +49,13 @@ void RenderServer::updateMaxLineWidth() {
 	m_maxLineWidth = static_cast<size_t>(std::min(usable, preferred));
 }
 
+size_t RenderServer::totalWordCount() const {
+	if (!m_pTestRunner) {
+		return 0;
+	}
+	return std::max(m_pTestRunner->m_testWords.size(), m_pTestRunner->m_typedWords.size());
+}
+
 void RenderServer::resizeScreen(int rows, int columns) {
 	m_rows = std::max(1, rows);
 	m_cols = std::max(1, columns);
@@ -62,29 +69,31 @@ void RenderServer::resizeScreen(int rows, int columns) {
 size_t RenderServer::wordDisplayWidth(size_t wordIndex) const {
 	const auto& testWords = m_pTestRunner->m_testWords;
 	const auto& typedWords = m_pTestRunner->m_typedWords;
-	const size_t targetLen = testWords[wordIndex].size();
-	if (wordIndex < typedWords.size()) {
-		return std::max(targetLen, typedWords[wordIndex].size());
-	}
-	return targetLen;
+
+	const size_t targetLen = (wordIndex < testWords.size()) ? testWords[wordIndex].size() : 0;
+	const size_t typedLen = (wordIndex < typedWords.size()) ? typedWords[wordIndex].size() : 0;
+
+	return std::max(targetLen, typedLen);
 }
 
 bool RenderServer::computeNextLineBreak() {
-	if (!m_pTestRunner || m_pTestRunner->m_testWords.empty()) {
+	const size_t wordCount = totalWordCount();
+
+	if (!m_pTestRunner || wordCount == 0) {
 		return false;
 	}
-	const auto& testWords = m_pTestRunner->m_testWords;
+
 	if (m_lineBreakIndexes.empty()) {
 		m_lineBreakIndexes.push_back(0);
 	}
 
 	const size_t lineStart = m_lineBreakIndexes.back();
-	if (lineStart >= testWords.size()) {
+	if (lineStart >= wordCount) {
 		return false;
 	}
 
 	size_t lineWidth = wordDisplayWidth(lineStart);
-	for (size_t w = lineStart + 1; w < testWords.size(); ++w) {
+	for (size_t w = lineStart + 1; w < wordCount; ++w) {
 		const size_t candidateWidth = lineWidth + 1 + wordDisplayWidth(w); // 1 space + word
 		if (candidateWidth > m_maxLineWidth) {
 			m_lineBreakIndexes.push_back(w);
@@ -98,14 +107,15 @@ bool RenderServer::computeNextLineBreak() {
 
 void RenderServer::ensureLineBreaks(size_t currWord, size_t& currLineIndex) {
 	currLineIndex = 0;
-	if (!m_pTestRunner || m_pTestRunner->m_testWords.empty()) {
+	const size_t wordCount = totalWordCount();
+
+	if (wordCount == 0) {
 		m_lineBreakIndexes.clear();
 		return;
 	}
-	const auto& testWords = m_pTestRunner->m_testWords;
 
-	if (!m_lineBreakIndexes.empty() && m_lineBreakIndexes.back() >= testWords.size()) {
-		m_lineBreakIndexes.clear();
+	if (!m_lineBreakIndexes.empty() && m_lineBreakIndexes.back() >= wordCount) {
+		m_lineBreakIndexes.pop_back();
 	}
 	if (m_lineBreakIndexes.empty()) {
 		m_lineBreakIndexes.push_back(0);
@@ -156,39 +166,53 @@ std::vector<cell> RenderServer::buildLineCells(
 	const auto& testWords = m_pTestRunner->m_testWords;
 	const auto& typedWords = m_pTestRunner->m_typedWords;
 
-	endWord = std::min(endWord, testWords.size());
+	endWord = std::min(endWord, totalWordCount());
 	const std::string emptyStr;
 
 	for (size_t i = startWord; i < endWord; ++i) {
-		const std::string& target = testWords[i];
 		const std::string& typed = (i < typedWords.size()) ? typedWords[i] : emptyStr;
-		const bool wordHasError = (i < activeWord) && (typed != target);
-		const uint8_t underlineBit = wordHasError ? CELL_ERROR_UNDERLINE : 0;
+		const bool hasTarget = (i < testWords.size());
 
-		for (size_t j = 0; j < target.size(); ++j) {
-			if (i == currWord && j == typed.size()) {
+		if (hasTarget) {
+			const std::string& target = testWords[i];
+			const bool wordHasError = (i < activeWord) && (typed != target);
+			const uint8_t underlineBit = wordHasError ? CELL_ERROR_UNDERLINE : 0;
+			for (size_t j = 0; j < target.size(); ++j) {
+				
+				if (i == currWord && j == typed.size()) {
+					cursorColOffset = static_cast<int>(cells.size());
+				}
+
+				if (j >= typed.size()) {
+					cells.emplace_back(target[j], static_cast<uint8_t>(CELL_TEST | underlineBit));
+					continue;
+				}
+
+				if (typed[j] == target[j]) {
+					cells.emplace_back(target[j], static_cast<uint8_t>(CELL_REAL | underlineBit));
+				}
+				else {
+					cells.emplace_back(target[j], static_cast<uint8_t>(CELL_WRONG | underlineBit));
+				}
+			}
+		
+
+			// Append any extra characters typed past the end of the target word
+			for (size_t j = target.size(); j < typed.size(); ++j) {
+				cells.emplace_back(typed[j], static_cast<uint8_t>(CELL_WRONG | underlineBit));
+			}
+
+			if (i == currWord && typed.size() >= target.size()) {
 				cursorColOffset = static_cast<int>(cells.size());
 			}
-
-			if (j >= typed.size()) {
-				cells.emplace_back(target[j], static_cast<uint8_t>(CELL_TEST | underlineBit));
-				continue;
-			}
-
-			if (typed[j] == target[j]) {
-				cells.emplace_back(target[j], static_cast<uint8_t>(CELL_REAL | underlineBit));
-			} else {
-				cells.emplace_back(target[j], static_cast<uint8_t>(CELL_WRONG | underlineBit));
-			}
 		}
-
-		// Append any extra characters typed past the end of the target word
-		for (size_t j = target.size(); j < typed.size(); ++j) {
-			cells.emplace_back(typed[j], static_cast<uint8_t>(CELL_WRONG | underlineBit));
-		}
-
-		if (i == currWord && typed.size() >= target.size()) {
-			cursorColOffset = static_cast<int>(cells.size());
+		else {
+			for (size_t j = 0; j < typed.size(); ++j) {
+				cells.emplace_back(typed[j], static_cast<uint8_t>(CELL_REAL));
+			}
+			if (i == currWord) {
+				cursorColOffset = static_cast<int>(cells.size());
+			}
 		}
 
 		if (i + 1 < endWord) {
@@ -220,7 +244,9 @@ void RenderServer::createTestFrame(std::string& frame) {
 	int cursorColOffset = 0;
 	int unusedCursor = 0;
 
-	if (m_pTestRunner && !m_pTestRunner->m_testWords.empty()) {
+	const size_t wordCount = totalWordCount();
+
+	if (m_pTestRunner && wordCount > 0) {
 		const auto& testWords = m_pTestRunner->m_testWords;
 		const auto& typedWords = m_pTestRunner->m_typedWords;
 
@@ -228,7 +254,7 @@ void RenderServer::createTestFrame(std::string& frame) {
 		// This word determines the center line
 		const size_t activeWord = typedWords.empty() ? 0 : (typedWords.size() - 1);
 		size_t currWord = activeWord;
-		if (currWord >= testWords.size()) {
+		if (currWord >= wordCount) {
 			currWord = testWords.size() - 1;
 		}
 
@@ -239,7 +265,7 @@ void RenderServer::createTestFrame(std::string& frame) {
 			if (lineIdx + 1 < m_lineBreakIndexes.size()) {
 				return m_lineBreakIndexes[lineIdx + 1];
 			}
-			return testWords.size();
+			return wordCount;
 			};
 
 		// Top row: previous line (empty when on line 0)
@@ -269,6 +295,9 @@ void RenderServer::createTestFrame(std::string& frame) {
 					activeWord,
 					unusedCursor);
 			}
+	}
+	else {
+		m_lineBreakIndexes.clear();
 	}
 
 	const int centerRow = std::max(2, m_rows / 2);
@@ -342,13 +371,17 @@ void RenderServer::createTestFrame(std::string& frame) {
 		case(TestType::Words):
 			line.append("words");
 			break;
+		case(TestType::Zen):
+			line.append("zen");
+			break;
 		default:
 			line.append("tui typing");
 			break;
 		}
 
-		line.append(" " + std::to_string(goal));
-
+		if (tt != TestType::Zen) {
+			line.append(" " + std::to_string(goal));
+		}
 		frame += WRITE_HEAD_AT(topRow - 1, (m_cols - static_cast<int>(line.length())) / 2 + 1);
 		frame += ERASE_LINE();
 		frame += line;

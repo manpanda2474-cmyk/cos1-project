@@ -46,6 +46,7 @@ private:
 	Clock::time_point m_lastUpdate = Clock::time_point{};
 
 	void updateMaxLineWidth();
+	size_t totalWordCount() const;
 	size_t wordDisplayWidth(size_t wordIndex) const;
 	bool computeNextLineBreak();
 	void ensureLineBreaks(size_t currWord, size_t& currLineIndex);

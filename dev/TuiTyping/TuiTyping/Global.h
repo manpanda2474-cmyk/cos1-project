@@ -107,7 +107,8 @@ inline ThemePalette makeHighContrastTheme() {
 
 enum class TestType {
 	Timed,
-	Words
+	Words,
+	Zen
 };
 
 // Passive configuration shared across RenderServer, TestRunner, and PopupManager
@@ -121,6 +122,10 @@ struct AppSettings {
 	bool liveWPM = true;
 
 	int activeTestGoal() const {
+		if (testType == TestType::Zen) {
+			return -1;
+		}
+
 		return (testType == TestType::Words) ? wordCountGoal : testDurationSeconds;
 	}
 };
