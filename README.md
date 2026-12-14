@@ -44,7 +44,19 @@ Next Steps - Next week, I'd like to focus on adding more settings and comfort fe
 
 ### Week 3
 
-Stay tuned, this stand up is coming soon...
+Overview:
+I worked mostly on some cleanup and refactoring. I changed how the render server calculates line breaks and other rendering, allowing a zen mode to be done. Zen is essentially just a free typing session. go wild!
+
+Improvements:
+- zen mode
+- render server is now more robust
+- live wpm tracker + mode/goal text
+
+Challenges:
+My code previously used the test word set as the basis for all calculations made by the render server. This gave some challenge as a zen mode explicitly has no test word set, because you're supposed to type what you want at your own pace. I could theoretically hack this together by setting the test word set to the typed words as the user typed, but I thought it would be easier to just refactor the render server to use whatever was larger.
+
+Next Steps:
+I want to refactor some of the popup stuff to simplify menu creation, likely using reusable functions and whatnot. I also want to add support for symbols, and then work on getting the test generator to support some extra shenanigans. I also should replace the word set, which I'll likely just use monkeytype's word list since it's public. I should also add options for different test sets, since it shouldn't be tooooooo hard.
 
 ### Week 4
 
