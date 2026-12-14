@@ -3,6 +3,7 @@
 #define NOMINMAX
 #endif
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -41,8 +42,11 @@ private:
 	std::string m_lastFrame;
 	bool m_wasLastFrameEnd = false;
 	bool m_wasPopupActive = false;
+	using Clock = std::chrono::steady_clock;
+	Clock::time_point m_lastUpdate = Clock::time_point{};
 
 	void updateMaxLineWidth();
+	size_t totalWordCount() const;
 	size_t wordDisplayWidth(size_t wordIndex) const;
 	bool computeNextLineBreak();
 	void ensureLineBreaks(size_t currWord, size_t& currLineIndex);
@@ -54,6 +58,8 @@ private:
 public:
 	void writeScreen();
 	void resizeScreen(int rows, int columns);
+	int getRows() const { return m_rows; }
+	int getCols() const { return m_cols; }
 	void setDirtyScreen();
 	void applySettings();
 	void setTestRunner(const TestRunner* testRunner);

@@ -129,6 +129,16 @@ void PopupManager::registerMenus() {
 				}
 			},
 			MenuEntry{
+				"Live WPM",
+				[this]() {
+					m_ctx.settings.liveWPM = !m_ctx.settings.liveWPM;
+				},
+				true,
+				[this](){
+					return m_ctx.settings.liveWPM ? "*" : "";
+				}
+			},
+			MenuEntry{
 				"Restart Test",
 				[this]() {
 					m_ctx.actions.restartTest = true;
@@ -168,6 +178,17 @@ void PopupManager::registerMenus() {
 		true,
 		[this]() {
 			return (m_ctx.settings.testType == TestType::Words) ? std::string("active") : std::string();
+		}
+	});
+	testTypePage.options.push_back(MenuEntry{
+		"Zen",
+		[this]() {
+			m_ctx.settings.testType = TestType::Zen;
+			m_ctx.actions.switchTestType = true;
+		},
+		true,
+		[this]() {
+			return (m_ctx.settings.testType == TestType::Zen) ? std::string("active") : std::string();
 		}
 	});
 	m_menus[MenuId::TestType] = std::move(testTypePage);
@@ -255,7 +276,7 @@ const MenuPage& PopupManager::currentMenu() const {
 	return m_menus.at(MenuId::Root);
 }
 
-void PopupManager::rebuildFilter() {
+void PopupManager::rebuildFilter(bool resetIndex) {
 	m_filteredIndices.clear();
 	const auto& options = currentMenu().options;
 	for (size_t i = 0; i < options.size(); ++i) {
@@ -266,8 +287,51 @@ void PopupManager::rebuildFilter() {
 			m_filteredIndices.push_back(i);
 		}
 	}
-	m_selectedIndex = 0;
-	m_scrollOffset = 0;
+	if (resetIndex) {
+		m_selectedIndex = 0;
+		m_scrollOffset = 0;
+	}
+	else if (m_filteredIndices.empty()) {
+		m_selectedIndex = 0;
+		m_scrollOffset = 0;
+	}
+	else {
+		m_selectedIndex = std::min(m_selectedIndex, m_filteredIndices.size() - 1);
+		setScrollOffset();
+	}
+}
+
+size_t PopupManager::computeMaxVisibleRows(int screenRows) {
+	if (screenRows <= 5) {
+		return 1;
+	}
+	const int available = (screenRows >= 7) ? (screenRows - 6) : (screenRows - 4); // drop margin with little room
+	return static_cast<size_t>(std::clamp(available, 1, static_cast<int>(kPreferredMaxVisibleRows)));
+}
+
+void PopupManager::resizeScreen(int rows, int /*cols*/) {
+	m_maxVisibleRows = computeMaxVisibleRows(rows);
+	setScrollOffset();
+}
+
+void PopupManager::setScrollOffset() {
+	const size_t visible = std::max<size_t>(1, m_maxVisibleRows);
+	if (m_filteredIndices.empty()) {
+		m_scrollOffset = 0;
+		return;
+	}
+	if (m_selectedIndex < m_scrollOffset) {
+		m_scrollOffset = m_selectedIndex;
+	}
+	else if (m_selectedIndex >= m_scrollOffset + visible) {
+		m_scrollOffset = m_selectedIndex - visible + 1;
+	}
+	const size_t maxOffset = (m_filteredIndices.size() > visible)
+		? (m_filteredIndices.size() - visible)
+		: 0;
+	if (m_scrollOffset > maxOffset) {
+		m_scrollOffset = maxOffset;
+	}
 }
 
 void PopupManager::pushMenu(MenuId id) {
@@ -281,6 +345,7 @@ void PopupManager::open(MenuId startMenu) {
 	m_menuStack.clear();
 	m_menuStack.push_back(startMenu);
 	m_searchQuery.clear();
+	m_subMenuLabel = std::string();
 	rebuildFilter();
 }
 
@@ -297,7 +362,28 @@ void PopupManager::goBack() {
 	if (m_menuStack.size() > 1) {
 		m_menuStack.pop_back();
 		m_searchQuery.clear();
-		rebuildFilter();
+
+		bool flag = true;
+		if (m_subMenuLabel != std::string()) { // this sucks, but there's no other way to restore position :(
+			const std::vector<MenuEntry>& vec = currentMenu().options;
+			int valid = 0;
+			for (int entry = 0; entry < currentMenu().options.size(); entry++) {
+				const MenuEntry& ent = vec[entry];
+
+				if (ent.label == m_subMenuLabel) {
+					m_selectedIndex = valid;
+					m_subMenuLabel.clear();
+					setScrollOffset();
+					flag = false;
+					break;
+				}
+
+				if (!ent.visibleFn || ent.visibleFn()) {
+					valid++;
+				}
+			}
+		}
+		rebuildFilter(flag);
 	}
 	else {
 		close();
@@ -308,39 +394,47 @@ bool PopupManager::isMenuActive() const {
 	return m_isActive;
 }
 
+void PopupManager::moveUp() {
+	if (!m_filteredIndices.empty()) {
+		if (m_selectedIndex == 0) {
+			m_selectedIndex = m_filteredIndices.size() - 1;
+		}
+		else {
+			--m_selectedIndex;
+		}
+		
+		setScrollOffset();
+	}
+}
+
+void PopupManager::moveDown() {
+	if (!m_filteredIndices.empty()) {
+		m_selectedIndex = (m_selectedIndex + 1) % m_filteredIndices.size();
+		setScrollOffset();
+	}
+}
+
 void PopupManager::handleKey(const KeyEvent& key) {
 	if (!m_isActive) {
 		return;
 	}
 
+	if (key.vk == VK_TAB) {
+		if (key.controlState & SHIFT_PRESSED)
+			moveUp();
+		else 	
+			moveDown();
+		
+		return;
+	}
+
 	if (key.vk == VK_UP) {
-		if (!m_filteredIndices.empty()) {
-			if (m_selectedIndex == 0) {
-				m_selectedIndex = m_filteredIndices.size() - 1;
-			}
-			else {
-				--m_selectedIndex;
-			}
-			if (m_selectedIndex < m_scrollOffset) {
-				m_scrollOffset = m_selectedIndex;
-			}
-			else if (m_selectedIndex >= m_scrollOffset + kMaxVisibleRows) {
-				m_scrollOffset = m_selectedIndex - kMaxVisibleRows + 1;
-			}
-		}
+		moveUp();
 		return;
 	}
 
 	if (key.vk == VK_DOWN) {
-		if (!m_filteredIndices.empty()) {
-			m_selectedIndex = (m_selectedIndex + 1) % m_filteredIndices.size();
-			if (m_selectedIndex < m_scrollOffset) {
-				m_scrollOffset = m_selectedIndex;
-			}
-			else if (m_selectedIndex >= m_scrollOffset + kMaxVisibleRows) {
-				m_scrollOffset = m_selectedIndex - kMaxVisibleRows + 1;
-			}
-		}
+		moveDown();
 		return;
 	}
 
@@ -350,6 +444,7 @@ void PopupManager::handleKey(const KeyEvent& key) {
 			const bool shouldClose = entry.closesMenu;
 			const std::function<void()> callback = entry.callback;
 			if (callback) {
+				m_subMenuLabel = entry.label;
 				callback();
 			}
 			if (shouldClose) {
@@ -376,14 +471,14 @@ void PopupManager::handleKey(const KeyEvent& key) {
 }
 
 std::string PopupManager::drawMenu(int screenRows, int screenCols) const {
-	if (!m_isActive || screenCols < 16 || screenRows < 7) {
+	if (!m_isActive || screenCols < 16 || screenRows < 5) {
 		return "";
 	}
 
 	const ThemePalette& theme = m_ctx.settings.theme;
 	const int boxWidth = std::min(screenCols, std::clamp(screenCols - 6, 26, 54));
 	const int innerWidth = boxWidth - 2;
-	const int visibleRows = std::min<int>(static_cast<int>(kMaxVisibleRows), std::max(1, screenRows - 6));
+	const int visibleRows = static_cast<int>(computeMaxVisibleRows(screenRows));
 	const int boxHeight = 4 + visibleRows;
 
 	const int startRow = std::max(1, (screenRows - boxHeight) / 2 + 1);

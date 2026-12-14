@@ -40,13 +40,19 @@ private:
 	std::vector<size_t> m_filteredIndices;
 	size_t m_selectedIndex = 0;
 	size_t m_scrollOffset = 0;
+	std::string m_subMenuLabel;
 
-	static constexpr size_t kMaxVisibleRows = 7;
+	static constexpr size_t kPreferredMaxVisibleRows = 7;
+	size_t m_maxVisibleRows = kPreferredMaxVisibleRows;
 
+	static size_t computeMaxVisibleRows(int screenRows);
 	void registerMenus();
 	const MenuPage& currentMenu() const;
-	void rebuildFilter();
+	void rebuildFilter(bool resetIndex = true);
 	void pushMenu(MenuId id);
+	void moveUp();
+	void moveDown();
+	void setScrollOffset();
 
 public:
 	explicit PopupManager(AppContext& ctx);
@@ -57,5 +63,6 @@ public:
 	bool isMenuActive() const;
 
 	void handleKey(const KeyEvent& key);
+	void resizeScreen(int rows, int cols);
 	std::string drawMenu(int screenRows, int screenCols) const;
 };

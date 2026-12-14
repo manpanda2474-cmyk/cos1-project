@@ -37,5 +37,6 @@ public:
 	bool isTestStarted() const;
 	virtual int getGoalRemaining() const = 0;
 	virtual testResults getResults() const;
+	virtual int getCurrentWPM() const;
 };
 

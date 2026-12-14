@@ -1,8 +1,8 @@
 #include "TestRunner.h"
 
 TestRunner::TestRunner() :
-	m_pTestGenerator(new TestGenerator()),
-	m_testOver(false)
+	m_testOver(false),
+	m_pTestGenerator(new TestGenerator())
 {}
 
 TestRunner::~TestRunner()
@@ -19,6 +19,42 @@ bool TestRunner::isTestStarted() const {
 	return m_startTime != Clock::time_point{};
 }
 
+int TestRunner::getCurrentWPM() const {
+	size_t correct = 0;
+
+	if (m_testWords.size() == 0) {
+		size_t c = 0;
+		for (const auto& word : m_typedWords) {
+			for (const auto& _ : word) {
+				c++;
+			}
+		}
+
+		return (c / 5.0) / std::chrono::duration<double, std::ratio<60>>(Clock::now() - m_startTime).count();
+	}
+
+	for (size_t i = 0; i < m_typedWords.size(); i++) {
+		if (i >= m_testWords.size()) {
+			continue;
+		}
+
+		const std::string& typed = m_typedWords[i];
+		const std::string& target = m_testWords[i];
+
+		for (size_t c = 0; c < typed.size(); c++) {
+			if (c >= target.size()) {
+				continue;
+			}
+			else if (typed[c] == target[c]) {
+				correct++;
+				continue;
+			}
+		}
+	}
+
+	return (correct / 5.0) / std::chrono::duration<double, std::ratio<60>>(Clock::now() - m_startTime).count();
+}
+
 testResults TestRunner::getResults() const {
 	testResults out{};
 	if (!m_testOver) {
@@ -30,14 +66,14 @@ testResults TestRunner::getResults() const {
 	int& extra = out.char_extra;
 	int& missed = out.char_missed;
 
-	for (int i = 0; i < m_typedWords.size(); i++) {
+	for (size_t i = 0; i < m_typedWords.size(); i++) {
 		if (i >= m_testWords.size()) {
 			continue;
 		}
 		std::string typed = m_typedWords[i];
 		std::string target = m_testWords[i];
 
-		for (int c = 0; c < typed.size(); c++) {
+		for (size_t c = 0; c < typed.size(); c++) {
 			if (c >= target.size()) {
 				extra++;
 				continue;
@@ -52,7 +88,7 @@ testResults TestRunner::getResults() const {
 		}
 
 		if (i < m_typedWords.size() - 1) { // if there is a next word
-			int diff = (int)target.size() - (int)typed.size();
+			size_t diff = target.size() - typed.size();
 			missed += diff > 0 ? diff : 0;
 		}
 	}
