@@ -113,7 +113,9 @@ int main()
                     continue;
                 }
 
-                if ((k.ch >= L'a' && k.ch <= L'z') || (k.ch >= L'A' && k.ch <= L'Z')) { // TODO: shift this to VK checks for keymap support (stretch goal?)
+                //if ((k.ch >= L'a' && k.ch <= L'z') || (k.ch >= L'?' && k.ch <= L'Z') || (k.ch >= L'0' && k.ch <= L';') || ()) { // TODO: shift this to VK checks for keymap support (stretch goal?)
+                // a-z, A-Z, !@&%${}|()"'1234567890-=+_`~/?.>,<[]\ (probably not exhaustive)
+                if ((k.ch >= L'!' && k.ch <= L'~')) { // this covers all keys that we would really care for... and then some. none of the included chars are a problem.
                     if (g_pTestRunner->m_typedWords.empty()) { g_pTestRunner->m_typedWords.push_back(std::string()); }
                     g_pTestRunner->m_typedWords.back() += static_cast<char>(k.ch);
                     continue;
