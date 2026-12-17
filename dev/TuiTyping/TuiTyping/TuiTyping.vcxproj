@@ -168,6 +168,7 @@
     <ClInclude Include="ZenTestRunner.h" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="lang\english.csv" />
     <None Include="word-freq-top5000.csv" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

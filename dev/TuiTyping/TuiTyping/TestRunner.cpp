@@ -50,6 +50,11 @@ int TestRunner::getCurrentWPM() const {
 				continue;
 			}
 		}
+		if (i < m_typedWords.size() - 1) { // if there is a next word
+			if (target == typed) { // add spaces
+				correct++;
+			}
+		}
 	}
 
 	return (correct / 5.0) / std::chrono::duration<double, std::ratio<60>>(Clock::now() - m_startTime).count();
@@ -88,6 +93,12 @@ testResults TestRunner::getResults() const {
 		}
 
 		if (i < m_typedWords.size() - 1) { // if there is a next word
+			if (target == typed) { // add spaces
+				correct++;
+			}
+			else {
+				incorrect++;
+			}
 			size_t diff = target.size() - typed.size();
 			missed += diff > 0 ? diff : 0;
 		}
