@@ -22,6 +22,7 @@ int main()
     srand((unsigned int)time(nullptr));
 
     AppContext ctx;
+    std::cout << SET_CONSOLE_BG_RGB(ctx.settings.theme.consoleBg) << std::flush;
     auto createTestRunner = [](TestType type) -> TestRunner* {
         if (type == TestType::Words) {
             return new WordTestRunner();
@@ -143,6 +144,7 @@ int main()
             }
         }
         else if (ctx.actions.refreshScreen) {
+            std::cout << SET_CONSOLE_BG_RGB(ctx.settings.theme.consoleBg) << std::flush;
             if (g_pRenderServer) {
                 g_pRenderServer->applySettings();
             }
@@ -158,7 +160,8 @@ int main()
     delete g_pTestRunner;
     delete g_pInputBuffer;
     delete g_pFrameTimeLimiter;
-    delete g_pGuard;
 
-    std::cout << ERASE_SCREEN() << SHOW_ALTERNATE_BUFFER(false) << SHOW_CURSOR(true);
+    std::cout << RESET_CONSOLE_BG() << ERASE_SCREEN() << SHOW_ALTERNATE_BUFFER(false) << SHOW_CURSOR(true) << std::flush;
+
+    delete g_pGuard;
 }

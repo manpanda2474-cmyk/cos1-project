@@ -248,7 +248,10 @@ void PopupManager::registerMenus() {
 		makeDefaultTheme(),
 		makeAmberTheme(),
 		makeOceanTheme(),
-		makeHighContrastTheme()
+		makeHighContrastTheme(),
+		makeNordTheme(),
+		makeGruvboxTheme(),
+		makeCatppuccinTheme()
 	};
 	MenuPage themePage{ "Theme", "Filter themes...", {} };
 	for (const ThemePalette& palette : themes) {
