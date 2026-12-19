@@ -391,7 +391,7 @@ void RenderServer::createTestFrame(std::string& frame) {
 	static int wpm = 0;
 	static int goal = 0;
 	if (m_pTestRunner != nullptr) {
-		if (std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - m_lastUpdate).count() > 1) {
+		if (std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - m_lastUpdate).count() >= 1) {
 			m_lastUpdate = Clock::now();
 			goal = m_pTestRunner->getGoalRemaining();
 			wpm = m_pTestRunner->getCurrentWPM();

@@ -34,7 +34,10 @@ int TestRunner::getCurrentWPM() const {
 			}
 		}
 
-		return (c / 5.0) / std::chrono::duration<double, std::ratio<60>>(Clock::now() - m_startTime).count();
+		c += (int)m_typedWords.size() - 1;
+
+		double wpm = (c / 5.0) / std::chrono::duration<double, std::ratio<60>>(Clock::now() - m_startTime).count();
+		return (int)wpm;
 	}
 
 	for (size_t i = 0; i < m_typedWords.size(); i++) {
@@ -61,7 +64,8 @@ int TestRunner::getCurrentWPM() const {
 		}
 	}
 
-	return (correct / 5.0) / std::chrono::duration<double, std::ratio<60>>(Clock::now() - m_startTime).count();
+	double out = (correct / 5.0) / std::chrono::duration<double, std::ratio<60>>(Clock::now() - m_startTime).count();
+	return (int)out;
 }
 
 testResults TestRunner::getResults() const {
@@ -104,8 +108,7 @@ testResults TestRunner::getResults() const {
 				incorrect++;
 			}
 			if (target.size() >= typed.size()) {
-				size_t diff = target.size() - typed.size();
-				missed += diff > 0 ? diff : 0;
+				missed += static_cast<int>(target.size() - typed.size());
 			}
 		}
 	}
@@ -113,7 +116,8 @@ testResults TestRunner::getResults() const {
 	out.wpm = (correct / 5.0) / std::chrono::duration<double, std::ratio<60>>(m_endTime - m_startTime).count();
 	out.wpmRaw = ((static_cast<double>(correct) + incorrect + extra) / 5) / std::chrono::duration<double, std::ratio<60>>(m_endTime - m_startTime).count();
 	out.acc = correct / (static_cast<double>(correct) + incorrect + extra);
-	out.time = (double)std::chrono::duration_cast<std::chrono::seconds>(m_endTime - m_startTime).count();
+	//out.time = (double)std::chrono::duration_cast<std::chrono::seconds>(m_endTime - m_startTime).count();
+	out.time = std::chrono::duration<double>(m_endTime - m_startTime).count();
 
 	return out;
 }

@@ -16,7 +16,7 @@ int main()
 {
     HANDLE hIn = GetStdHandle(STD_INPUT_HANDLE);
     HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
-    ConsoleModeGuard* g_pGuard = new ConsoleModeGuard(hIn, hOut);
+    ConsoleModeGuard guard(hIn, hOut);
 
     std::cout << SHOW_ALTERNATE_BUFFER(true);
     srand((unsigned int)time(nullptr));
@@ -45,7 +45,13 @@ int main()
 
     bool exit = false;
     while (!exit) {
-        g_pInputBuffer->poll(0); // check for new inputs
+        if (g_pTestRunner && !g_pTestRunner->isTestOver()) {
+            g_pInputBuffer->poll(0); // check for new inputs
+        }
+        else {
+            g_pInputBuffer->poll(100); // wait a bit for input while on end screen
+        }
+        
         while (!g_pInputBuffer->empty()) {
             std::optional<InputEvent> ev = g_pInputBuffer->pop();
             if (!ev) {
@@ -94,8 +100,13 @@ int main()
                 }
 
                 if (k.vk == VK_SPACE) {
-                    g_pTestRunner->m_typedWords.push_back(std::string());
-                    continue;
+                    if (g_pTestRunner->m_typedWords.empty() || g_pTestRunner->m_typedWords.back().empty()) {
+                        continue;
+                    }
+                    else {
+                        g_pTestRunner->m_typedWords.push_back(std::string());
+                        continue;
+                    }
                 }
 
                 if (k.vk == VK_BACK || k.vk == VK_DELETE) {
@@ -164,6 +175,4 @@ int main()
     delete g_pFrameTimeLimiter;
 
     std::cout << RESET_CONSOLE_BG() << ERASE_SCREEN() << SHOW_ALTERNATE_BUFFER(false) << SHOW_CURSOR(true) << std::flush;
-
-    delete g_pGuard;
 }

@@ -13,7 +13,7 @@ void TimedTestRunner::testTick()
 	}
 
 	//create words
-	if (m_testWords.size() - m_typedWords.size() < 30) {
+	if (m_typedWords.size() + 30 > m_testWords.size()) {
 		std::vector<std::string> vec = m_pTestGenerator->generateWords(50);
 		for (auto& word : vec) {
 			m_testWords.push_back(word);
