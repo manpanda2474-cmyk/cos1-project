@@ -168,6 +168,9 @@
     <ClInclude Include="ZenTestRunner.h" />
   </ItemGroup>
   <ItemGroup>
+    <CopyFileToFolders Include="lang\english.csv">
+      <DestinationFolders Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(OutDir)\lang</DestinationFolders>
+    </CopyFileToFolders>
     <None Include="word-freq-top5000.csv" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

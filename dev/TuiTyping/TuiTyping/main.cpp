@@ -16,12 +16,13 @@ int main()
 {
     HANDLE hIn = GetStdHandle(STD_INPUT_HANDLE);
     HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
-    ConsoleModeGuard* g_pGuard = new ConsoleModeGuard(hIn, hOut);
+    ConsoleModeGuard guard(hIn, hOut);
 
     std::cout << SHOW_ALTERNATE_BUFFER(true);
     srand((unsigned int)time(nullptr));
 
     AppContext ctx;
+    std::cout << SET_CONSOLE_BG_RGB(ctx.settings.theme.consoleBg) << std::flush;
     auto createTestRunner = [](TestType type) -> TestRunner* {
         if (type == TestType::Words) {
             return new WordTestRunner();
@@ -44,7 +45,13 @@ int main()
 
     bool exit = false;
     while (!exit) {
-        g_pInputBuffer->poll(0); // check for new inputs
+        if (g_pTestRunner && !g_pTestRunner->isTestOver()) {
+            g_pInputBuffer->poll(0); // check for new inputs
+        }
+        else {
+            g_pInputBuffer->poll(100); // wait a bit for input while on end screen
+        }
+        
         while (!g_pInputBuffer->empty()) {
             std::optional<InputEvent> ev = g_pInputBuffer->pop();
             if (!ev) {
@@ -93,8 +100,13 @@ int main()
                 }
 
                 if (k.vk == VK_SPACE) {
-                    g_pTestRunner->m_typedWords.push_back(std::string());
-                    continue;
+                    if (g_pTestRunner->m_typedWords.empty() || g_pTestRunner->m_typedWords.back().empty()) {
+                        continue;
+                    }
+                    else {
+                        g_pTestRunner->m_typedWords.push_back(std::string());
+                        continue;
+                    }
                 }
 
                 if (k.vk == VK_BACK || k.vk == VK_DELETE) {
@@ -112,7 +124,9 @@ int main()
                     continue;
                 }
 
-                if ((k.ch >= L'a' && k.ch <= L'z') || (k.ch >= L'A' && k.ch <= L'Z')) { // TODO: shift this to VK checks for keymap support (stretch goal?)
+                //if ((k.ch >= L'a' && k.ch <= L'z') || (k.ch >= L'?' && k.ch <= L'Z') || (k.ch >= L'0' && k.ch <= L';') || ()) { // TODO: shift this to VK checks for keymap support (stretch goal?)
+                // a-z, A-Z, !@&%${}|()"'1234567890-=+_`~/?.>,<[]\ (probably not exhaustive)
+                if ((k.ch >= L'!' && k.ch <= L'~')) { // this covers all keys that we would really care for... and then some. none of the included chars are a problem.
                     if (g_pTestRunner->m_typedWords.empty()) { g_pTestRunner->m_typedWords.push_back(std::string()); }
                     g_pTestRunner->m_typedWords.back() += static_cast<char>(k.ch);
                     continue;
@@ -143,6 +157,7 @@ int main()
             }
         }
         else if (ctx.actions.refreshScreen) {
+            std::cout << SET_CONSOLE_BG_RGB(ctx.settings.theme.consoleBg) << std::flush;
             if (g_pRenderServer) {
                 g_pRenderServer->applySettings();
             }
@@ -158,7 +173,6 @@ int main()
     delete g_pTestRunner;
     delete g_pInputBuffer;
     delete g_pFrameTimeLimiter;
-    delete g_pGuard;
 
-    std::cout << ERASE_SCREEN() << SHOW_ALTERNATE_BUFFER(false) << SHOW_CURSOR(true);
+    std::cout << RESET_CONSOLE_BG() << ERASE_SCREEN() << SHOW_ALTERNATE_BUFFER(false) << SHOW_CURSOR(true) << std::flush;
 }

@@ -29,9 +29,9 @@ TestGenerator::TestGenerator()
 	if (m_wordsList.empty()) {
 		m_wordsList.reserve(500);
 
-		std::ifstream fs("word-freq-top5000.csv");
+		std::ifstream fs("lang/english.csv");
 		if (!fs) {
-			throw("could not open word frequency");
+			throw("could not open word list");
 		}
 
 		while (m_wordsList.size() < 500 && !fs.eof()) {
@@ -39,9 +39,9 @@ TestGenerator::TestGenerator()
 			fs.getline(arr, 50);
 
 			std::string str(arr);
-			if (str.size() < 3) {
-				continue;
-			}
+			//if (str.size() < 3) {
+			//	continue;
+			//}
 
 			m_wordsList.push_back(str);
 		}
