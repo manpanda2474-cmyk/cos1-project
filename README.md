@@ -60,4 +60,17 @@ I want to refactor some of the popup stuff to simplify menu creation, likely usi
 
 ### Week 4
 
-My final stand up...
+Overview
+This past week has been rather busy for me, as it's the holidays. I did sit down and spend a good amount of time doing some bug hunting, however. Most of this week was just for bugs, but I made some QoL changes too.
+
+Project Wrap-Up
+As said before most of my time was spent on bugs. My application is feature complete outside of stretch goals, and I'm happy with the progress I've made. In the past week, I made spaces count as characters for the WPM calculations, and expanded the set of accepted characters to include numbers and symbols. I did the last part as a setup for more complex modes, but those would've taken a lot of refactoring to get done before the end of the month.
+
+Challenges
+Bug hunting is really frustrating when you don't really know quite what you're looking for. I know that there are bugs in my program, but where? What causes them? Long story short, I read through my entire project a handful of times, scrutinizing every line and variable to make sure the logic was correct. 
+
+Biggest Takeaway
+I learned quite a bit about some new C++ features throughout this project, and learned a lot about Windows APIs and the console. I think the biggest thing is the Windows API, since that is the gateway to essentially all input systems. I think the framework I created here is a good foundation for any projects I'd like to do in the future, even graphical applications.
+
+Future Development
+The biggest thing would be retooling how tests are generated. I think currently it's too static and doesn't have room for variable behavior. I'd like to see availability to create custom tests, or easy availability to create things like a Quotes mode which uses a passage of text as the test.
