@@ -20,6 +20,10 @@ bool TestRunner::isTestStarted() const {
 }
 
 int TestRunner::getCurrentWPM() const {
+	if (m_startTime == Clock::time_point{}) { // if not started
+		return 0;
+	}
+
 	size_t correct = 0;
 
 	if (m_testWords.size() == 0) {
@@ -99,8 +103,10 @@ testResults TestRunner::getResults() const {
 			else {
 				incorrect++;
 			}
-			size_t diff = target.size() - typed.size();
-			missed += diff > 0 ? diff : 0;
+			if (target.size() >= typed.size()) {
+				size_t diff = target.size() - typed.size();
+				missed += diff > 0 ? diff : 0;
+			}
 		}
 	}
 
