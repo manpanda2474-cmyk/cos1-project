@@ -39,9 +39,9 @@ TestGenerator::TestGenerator()
 			fs.getline(arr, 50);
 
 			std::string str(arr);
-			if (str.size() < 3) {
-				continue;
-			}
+			//if (str.size() < 3) {
+			//	continue;
+			//}
 
 			m_wordsList.push_back(str);
 		}
